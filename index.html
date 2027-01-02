@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Project Freerun</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #14171f;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<link rel="manifest" href="index.manifest.json">
+<script>(function(){function k(r){try{var e=(r.instance||r).exports;for(var n in e){if(e[n] instanceof WebAssembly.Memory){var m=e[n];window.__frheap=function(){return m.buffer.byteLength};break}}}catch(x){}return r}['instantiate','instantiateStreaming'].forEach(function(f){var o=WebAssembly[f];if(o)WebAssembly[f]=function(){return o.apply(WebAssembly,arguments).then(k)}})})()</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><style>html,body{background:#0b1118;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}</style><script>if('serviceWorker' in navigator){var _fr=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(_fr&&performance.now()<6000&&!sessionStorage.getItem('fr_reloaded')){sessionStorage.setItem('fr_reloaded','1');location.reload();}});navigator.serviceWorker.getRegistration().then(function(r){if(r){r.update();}});}</script>
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-texto" style="position:absolute;bottom:4%;left:0;right:0;text-align:center;color:#fff;font:600 15px system-ui,sans-serif;text-shadow:0 1px 4px #000"></div><div id="status-notice"></div>
+		</div>
+
+		<script src="index.js?v=d9391922f2f5"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":102071556,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_THREADS_ENABLED = false;
+// Móviles y tabletas: los iPhone e iPad nuevos también entienden S3TC y se les daba todo lo de ordenador (Barcelona: 77 MB en vez de 45, y Safari
+// cerraba la página por memoria). Se les esconde, y así la página y el juego (OS.has_feature) piden siempre lo de móvil.
+(function () {
+	const ua = navigator.userAgent;
+	if (!(/iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))) { return; }
+	[window.WebGL2RenderingContext, window.WebGLRenderingContext].forEach(function (C) {
+		if (!C) { return; }
+		const pide = C.prototype.getExtension, lista = C.prototype.getSupportedExtensions;
+		const pc = function (n) { return /s3tc|bptc|rgtc/i.test(n); };
+		C.prototype.getExtension = function (n) { return pc(n) ? null : pide.call(this, n); };
+		C.prototype.getSupportedExtensions = function () { const l = lista.call(this); return l && l.filter(function (n) { return !pc(n); }); };
+	});
+}());
+// Ordenador: paquete con sus texturas
+(function () {
+	try {
+		const g = document.createElement('canvas').getContext('webgl2');
+		if (g && g.getExtension('WEBGL_compressed_texture_s3tc')) {
+			GODOT_CONFIG.mainPack = 'index_pc.pck';
+			GODOT_CONFIG.fileSizes['index_pc.pck'] = 102071556;
+		}
+		if (g) { const l = g.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); }
+	} catch (e) { /* se queda el de móvil */ }
+}());
+// Carga por trozos (tools/web_trozos.py)
+(function () {
+	const T = {"index.pck":[["083920d1abc40567567a42458bafc784ac8f57ea20f50b5b18080f9285398f33.pck",112],["29b2105f299e07d525a20f5695a4231a5a5aee4a57da2f9dcb49188696e0c79c.pck",5241232],["0eaf4ca6e7449b0835859f31757e10f8368fb23e4d24eacbb555b825d97bbb59.pck",5592928],["bb6199c84dadf198383dc5734d68d750566b8832e57fcfba63ce5642964d2686.pck",3573456],["e257df3452f0c71605642f1043ad6cd55859f3971e59716357fd020dd0284510.pck",5802096],["6a54a3102caef49b74c35bab15687a8c0b7f64986454a92e1d60cfc5c43a46a6.pck",5532576],["e26cbb9f3836985b1deb6788bd0c7b01a5123677ef51aec6209a3661ad56753d.pck",5457824],["43604ed585cdc6201239327db94e9428af38921853af75b7ef4071345600f5fa.pck",3299856],["700df6486a4be63ad0eb529da84f37dfef5e1ecea86a19301e554e2f9c2ba60f.pck",615184],["174ebd2ee519ec79578a946c039e618c04dcba0d9d66262646ff878f8f931395.pck",660304],["16c9e8c62e2ef86228a1dbe240ad4f296c9e228f1f2c851db78dab539804461c.pck",473616],["5e4fc8816cf6f0beed840c18b7d93bd8c79398703ec8a6533a83105a32ee6573.pck",1472704],["c219fcb8736e8c7a8565b4b795ac077fb30ec31f210009ceaf732dc4d00b313e.pck",1989472],["beeba669a8eaf213b6b6d1ccec7ad2ad7944b5256afd6dd4859fcfca7261f9b2.pck",4418944],["882d63b43df1a87c278cb44d9b5c8f12540bfe6065364eb94e65d89a74c921bf.pck",1113712],["0352956c574889ef2f594b3a65a0b9559fd28c34a36b96aef6e80cd02045c695.pck",4945024],["ead25fc6ff1d6ccdf47beb4aba9551fb2fd5ee6fc579a7d5189b7b276cb65b9e.pck",4755216],["6a58b8d627129dacf6887e88ce305324b5a1972d6b153c440f7b48da7dd95f4b.pck",5707728],["87f452a8fef276d13d3ac4ddd3f383b087dab8094ebf6963596cb97f474d85ce.pck",2752016],["a56b948b14dac9be4dc97a93c78397f9c0bbd5b44c6adae4e781e6f0eb7202d9.pck",2255408],["68802ef69145a60acb90a867d43bba7243d9efb5a0bccd8f5c54375e0d6baf6c.pck",1052800],["523ed517138dfb4d1e312e170eb2dba820937be58accac25555fc26c46d8b58a.pck",1649200],["41e4dd1d644f613d0b6d012f990fb137b41cf575c771c5c4a78d3b2ac08a2c00.pck",2010560],["d90b3801f9bbb7ebb1a488660cc716601a5574472f7e51698a1f07dd5a5da20b.pck",2280128],["b656cd28e3bb24e5ec3aca56da0e952b006fbdd6ac239f1781cb94920bb8cfdb.pck",5835024],["6f61d73d80a7b82d276333493a233a9bd3c2234ee22df4a6d1a522706103280e.pck",416496],["b825a6c6a6a26509c9c70c671b6407c91a8db7192a9d9e5925035d2d3bc42972.pck",736800],["bb03898e129f5d48cc0b0a33e985728aab293474ba9c0da5716d253668c51529.pck",1447168],["13fe81464fa5204702f3d6689c278b35b50419f4b1b9456d004ed34252f68def.pck",508752],["fa6f6c50397987659c2abc2c6b780d8991da0ad4433a4eb297eaa1b00e9e0b71.pck",4706864],["8fa82acbed5d6f459fbf7c2c44881a0fe738408956aeeb58c33b969915aaa296.pck",1167664],["e24fdb6c8f62bd269e1ff48a2a1431b42bfc3d9d0eb4ddb162ff405b0ac036cf.pck",540816],["a57c7735d9fa38f460f6d5c70ddaded4a5d5904d6f5c3aab71b7611ad279de03.pck",1560752],["a65722b79f5889734c508fb01ea0f349c8bcb3224c4ccb3c3920cb04ce6eb5c5.pck",536352],["6063aae3e9c8f6dfe9e36671543050600c8eb58ffb7afce5848214e5dae3014c.pck",4019776],["d94d5885d9fdd161944e575973de2ff408293d169ea428fa8bfc5b7ed2ddea96.pck",796528],["10a1f4e1709f0fd09a70e4c59c3038cc32cc75e1de3e8110b80a6c4971c7583f.pck",1980704],["62ceb09bf3ce299c77bd7f534ff42cfa32d62c16e6f7d327484c3f85706f119f.pck",421488],["18a4d0af9166e07a21620ea881d7816de0e13ff441e9946a9bc1a5b0b2534caa.pck",470784],["e699f512c891a59acc16788a853a0dbf1b4d3e0879c5c7fcdc3022111944cc3b.pck",572512],["1c0231301cad898d5ad5b73b3581a77bdd5dc41e026f31c33c9924ab3da36d92.pck",401696],["032fcb17dcb4119b0c1bbdfe71140aadef4271898664093a098024afb539740c.pck",412304],["21a2fd316f09f52f1ea6b9f7b27b66ab4bf18f2f5eca8bc7a044adb83fcca672.pck",448384],["ea6bad6776002884b5842f5c911c5832b5c5efb59e7d6bfc9fd01c7826f96eb1.pck",427184],["61e89e9544b6090c3b8feacc417eb14d7e38a1f95ebff71af358b8e1a50272ad.pck",583936],["32fa7d3c1f3926f91144501daebf14f9d6fea4d79cba69be92024d251ebf53fc.pck",439104],["f3e9ccc392997b5cce11cbf4d1732ef8ca7244d30f6909544614a98e009c9f09.pck",413664],["35ef4b2026ba97257501b1ee6341c412ae401a29bd0c680ef42eb59996100664.pck",398288],["2c4015814dcda54935bfc1ead06163df17e4f94b63ff188b0805fa724d6493a7.pck",176420]],"index_pc.pck":[["083920d1abc40567567a42458bafc784ac8f57ea20f50b5b18080f9285398f33.pck",112],["8660fd6d0038530bc7aedcfd91018e16768e69ac57285d24d4534d0799d58684.pck",5241232],["ad48a914b44876906cf1100be14e10d1327209b36135eeaa2ee03a1072e1e47b.pck",5636688],["e19a4e11f68a27c747739e8514e0d3bec6eae0f107a6a7e30afceee3357e1d18.pck",3529696],["e257df3452f0c71605642f1043ad6cd55859f3971e59716357fd020dd0284510.pck",5802096],["0e9c1bd53f828749fc22da5928f48f55e4b4fdcd13b07ca54a3d27197ad67b7d.pck",2394048],["4291376cca26493fb1fe56d38d6e0894bc6e5028945d4207681eabcac148b261.pck",5991312],["4eab9abc31745274821d374fe110f87f90739743c977264ba763a2032bea3cb7.pck",5904896],["6303749755210d128d0e58c9503080080732d1ff1abf0ee9425b97f6965547c7.pck",615184],["ec6abf1f45783687a6c28386a01053bb2049f968a0626003db889d67fb45fadb.pck",660304],["4dc657b72320c2a8dd30cc8faba4cd4b91314d495f6ca77d57e1d1e657eb9100.pck",473616],["5e4fc8816cf6f0beed840c18b7d93bd8c79398703ec8a6533a83105a32ee6573.pck",1472704],["65f4dfd560616518db03e4834c6af24d951a446d382b825aa502556b4f3e94f7.pck",1989472],["756cf2484a46d065838f1e1340f9dea5f9317fb9a1115f71d1a24abbba843272.pck",4418944],["882d63b43df1a87c278cb44d9b5c8f12540bfe6065364eb94e65d89a74c921bf.pck",1113712],["503b750995e652837de4024711f252d6170d689ce68cb03046b0d5079fda858c.pck",4945024],["5fd97c0eddbfaac4e9242f6cd5b5d16e9894577474e029689626184c7ce15536.pck",4755216],["ed50994fcc95dbc552517b7c9f57cf834a7f53d578abfea47e1bef505899e154.pck",5707728],["5a33dd85ab925c1b1aa651d95d6c27e0587f8923bf5b50f2b322a938fa4f3459.pck",2752016],["0095410bb9b572bd62ea5081c8f4d3b89a4da8d83d04a31aea512de6296a30f6.pck",2255408],["55194d46c4a054aa1d0de7203584ac867edc1ed9e2fe73e6c4488dd9408585d5.pck",1052800],["523ed517138dfb4d1e312e170eb2dba820937be58accac25555fc26c46d8b58a.pck",1649200],["28f41a72638f878789ba3492b2e1fb2bc7f35fe7700a10749dc0212c827f3a43.pck",4290688],["acf507e802f020de36ea18bd2a65f9da372d7e4dd08e2ca6ec5504589f937066.pck",5835024],["6f61d73d80a7b82d276333493a233a9bd3c2234ee22df4a6d1a522706103280e.pck",416496],["b825a6c6a6a26509c9c70c671b6407c91a8db7192a9d9e5925035d2d3bc42972.pck",736800],["bb03898e129f5d48cc0b0a33e985728aab293474ba9c0da5716d253668c51529.pck",1447168],["13fe81464fa5204702f3d6689c278b35b50419f4b1b9456d004ed34252f68def.pck",508752],["fa6f6c50397987659c2abc2c6b780d8991da0ad4433a4eb297eaa1b00e9e0b71.pck",4706864],["8fa82acbed5d6f459fbf7c2c44881a0fe738408956aeeb58c33b969915aaa296.pck",1167664],["e24fdb6c8f62bd269e1ff48a2a1431b42bfc3d9d0eb4ddb162ff405b0ac036cf.pck",540816],["a57c7735d9fa38f460f6d5c70ddaded4a5d5904d6f5c3aab71b7611ad279de03.pck",1560752],["a65722b79f5889734c508fb01ea0f349c8bcb3224c4ccb3c3920cb04ce6eb5c5.pck",536352],["6063aae3e9c8f6dfe9e36671543050600c8eb58ffb7afce5848214e5dae3014c.pck",4019776],["d94d5885d9fdd161944e575973de2ff408293d169ea428fa8bfc5b7ed2ddea96.pck",796528],["10a1f4e1709f0fd09a70e4c59c3038cc32cc75e1de3e8110b80a6c4971c7583f.pck",1980704],["dcaee7f30be2a5c100e7120a5c5f7d008a9b7bcc36d8a5a0c3a29dce5272d6a2.pck",421488],["18a4d0af9166e07a21620ea881d7816de0e13ff441e9946a9bc1a5b0b2534caa.pck",470784],["e699f512c891a59acc16788a853a0dbf1b4d3e0879c5c7fcdc3022111944cc3b.pck",572512],["1c0231301cad898d5ad5b73b3581a77bdd5dc41e026f31c33c9924ab3da36d92.pck",401696],["032fcb17dcb4119b0c1bbdfe71140aadef4271898664093a098024afb539740c.pck",412304],["21a2fd316f09f52f1ea6b9f7b27b66ab4bf18f2f5eca8bc7a044adb83fcca672.pck",448384],["ea6bad6776002884b5842f5c911c5832b5c5efb59e7d6bfc9fd01c7826f96eb1.pck",427184],["61e89e9544b6090c3b8feacc417eb14d7e38a1f95ebff71af358b8e1a50272ad.pck",583936],["32fa7d3c1f3926f91144501daebf14f9d6fea4d79cba69be92024d251ebf53fc.pck",439104],["f3e9ccc392997b5cce11cbf4d1732ef8ca7244d30f6909544614a98e009c9f09.pck",413664],["35ef4b2026ba97257501b1ee6341c412ae401a29bd0c680ef42eb59996100664.pck",398288],["9aede0a0ad1fa1737e7bccf6c114ca5a7f385a83c9b727df5195713a4be0dc05.pck",176420]],"index.wasm":[["6498359ba889796a0d95a2f71113ac184badc0f2d84cf28f4103c7e399d2d547.wasm",38034280]]}, NOMBRE = 'freerun-trozos', A_LA_VEZ = 6;
+	const caja = ('caches' in window) ? caches.open(NOMBRE).catch(() => null) : Promise.resolve(null);
+	const ruta = (n) => new URL('trozos/' + n, location.href).href.split('#')[0];
+	const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+	// 404: el navegador ha usado una página guardada de una versión ya retirada. Se pide la nueva y se recarga, una vez por minuto como mucho
+	async function alDia() {
+		let t = 0; try { t = +sessionStorage.getItem('frAlDia') || 0; } catch (e) {}
+		if (Date.now() - t < 60000) return;
+		try { sessionStorage.setItem('frAlDia', Date.now()); } catch (e) { return; }
+		await fetch(location.href, { cache: 'reload' }).catch(() => {});
+		location.reload();
+		await new Promise(() => {});
+	}
+	async function huella(b) {
+		if (!window.crypto || !crypto.subtle) return null;
+		return [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map((x) => x.toString(16).padStart(2, '0')).join('');
+	}
+	async function lee(resp, destino, estado) {
+		const r = resp.body.getReader(); let p = 0;
+		try {
+			for (;;) {
+				const { done, value } = await r.read();
+				if (done) break;
+				if (p + value.length > destino.length) throw new Error('trozo más largo de lo esperado');
+				destino.set(value, p); p += value.length; estado.loaded += value.length;
+			}
+			if (p !== destino.length) throw new Error('trozo incompleto');
+		} catch (e) { estado.loaded -= p; r.cancel().catch(() => {}); throw e; }
+	}
+	async function trozo(n, destino, estado) {
+		const c = await caja, u = ruta(n);
+		const g = c && await c.match(u).catch(() => null);
+		if (g) { try { await lee(g, destino, estado); return; } catch (e) { await c.delete(u).catch(() => {}); } }
+		for (let i = 0; ; i++) {
+			try {
+				const r = await fetch(u, i ? { cache: 'reload' } : {});
+				if (r.status === 404) await alDia();
+				if (!r.ok) throw new Error('error ' + r.status);
+				window.frRed = true;
+				await lee(r, destino, estado);
+				const h = await huella(destino);
+				if (h && h !== n.split('.')[0]) { estado.loaded -= destino.length; throw new Error('trozo dañado'); }
+				break;
+			} catch (e) { if (i >= 5) throw new Error('No se ha podido descargar el juego. Comprueba la conexión y recarga la página.'); await espera(800 * (i + 1)); }
+		}
+		if (c) await c.put(u, new Response(destino, { headers: { 'Content-Type': 'application/octet-stream' } })).catch(() => {});
+	}
+	window.frTrozos = T;
+	window.frPaquete = async function (f, estado) {
+		const t = T[f], todo = new Uint8Array(t.reduce((a, x) => a + x[1], 0)), cola = []; let p = 0;
+		for (const [n, l] of t) { cola.push([n, todo.subarray(p, p + l)]); p += l; }
+		await Promise.all(Array.from({ length: A_LA_VEZ }, async () => { while (cola.length) { const [n, d] = cola.shift(); await trozo(n, d, estado); } }));
+		estado.done = true;
+		return todo.buffer;
+	};
+	// El motor: se guarda antes de arrancar (después, con el juego cargando, tardaría mucho y se perdería al cerrar)
+	window.frMotor = async function (f) {
+		const [n, l] = T[f][0], b = new Uint8Array(l);
+		await trozo(n, b, { loaded: 0 });
+		return new Response(b, { headers: { 'Content-Type': 'application/wasm' } });
+	};
+	// Con el juego ya abierto se borran los trozos de versiones anteriores
+	window.frLimpia = async function () {
+		const c = await caja; if (!c) return;
+		const vale = new Set(Object.values(T).flat().map((t) => ruta(t[0])));
+		for (const q of await c.keys()) if (!vale.has(q.url)) await c.delete(q);
+	};
+}());
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				const tx = document.getElementById('status-texto');
+				if (tx) tx.textContent = current >= total && total > 0 ? 'Preparando el juego…'
+					: window.frRed ? 'Descargando ' + Math.floor(100 * current / total) + ' % · la próxima vez entrarás más rápido' : 'Cargando…';
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+			window.frLimpia().catch(() => {});
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
